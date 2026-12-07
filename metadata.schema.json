@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Community theme metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "version", "api", "author", "license", "description"],
+  "$defs": {
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "email": {"type": "string", "format": "email", "maxLength": 254},
+        "url": {"type": "string", "format": "uri", "pattern": "^https://", "maxLength": 512}
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 64},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$", "maxLength": 32},
+    "api": {"const": 1},
+    "author": {"$ref": "#/$defs/person"},
+    "contributors": {"type": "array", "items": {"$ref": "#/$defs/person"}, "maxItems": 32},
+    "license": {"type": "string", "minLength": 1, "maxLength": 128},
+    "description": {"type": "string", "minLength": 1, "maxLength": 512},
+    "translations": {
+      "type": "object",
+      "propertyNames": {"enum": ["cs", "da", "de", "es", "fr", "it", "nb", "nl", "pl", "pt-BR", "sv", "zh-Hans"]},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 64},
+          "description": {"type": "string", "minLength": 1, "maxLength": 512}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "analog",
+  "name": "Analog",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A classic round dial with a rotating temperature scale and a needle for room temperature.",
+  "translations": {
+    "cs": {"name": "Analogový", "description": "Klasický kulatý ciferník s otočnou teplotní stupnicí a ručičkou pro teplotu v místnosti."},
+    "da": {"description": "En klassisk rund skive med en drejende temperaturskala og en viser for rumtemperaturen."},
+    "de": {"description": "Ein klassisches rundes Zifferblatt mit drehender Temperaturskala und einem Zeiger für die Raumtemperatur."},
+    "es": {"name": "Analógico", "description": "Una esfera redonda clásica con una escala de temperatura giratoria y una aguja para la temperatura de la habitación."},
+    "fr": {"name": "Analogique", "description": "Un cadran rond classique avec une échelle de température tournante et une aiguille pour la température de la pièce."},
+    "it": {"name": "Analogico", "description": "Un classico quadrante rotondo con una scala di temperatura rotante e una lancetta per la temperatura della stanza."},
+    "nb": {"description": "En klassisk rund skive med en roterende temperaturskala og en viser for romtemperaturen."},
+    "nl": {"name": "Analoog", "description": "Een klassieke ronde wijzerplaat met een draaiende temperatuurschaal en een wijzer voor de kamertemperatuur."},
+    "pl": {"name": "Analogowy", "description": "Klasyczna okrągła tarcza z obrotową skalą temperatury i wskazówką temperatury w pomieszczeniu."},
+    "pt-BR": {"name": "Analógico", "description": "Um mostrador redondo clássico com uma escala de temperatura giratória e um ponteiro para a temperatura do ambiente."},
+    "sv": {"description": "En klassisk rund urtavla med en roterande temperaturskala och en visare för rumstemperaturen."},
+    "zh-Hans": {"name": "指针", "description": "经典圆形表盘，带旋转温度刻度和指示室温的指针。"}
+  }
+}

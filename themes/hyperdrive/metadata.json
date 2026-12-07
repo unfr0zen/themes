@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "hyperdrive",
+  "name": "Hyperdrive",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A heads-up display in a dark editor palette, set in JetBrains Mono.",
+  "translations": {
+    "cs": {"description": "Průhledový displej v tmavé paletě editoru, sázený písmem JetBrains Mono."},
+    "da": {"description": "Et head-up-display i en mørk editorpalet, sat med JetBrains Mono."},
+    "de": {"description": "Ein Head-up-Display in einer dunklen Editor-Palette, gesetzt in JetBrains Mono."},
+    "es": {"description": "Una pantalla de visualización frontal con una paleta oscura de editor, compuesta en JetBrains Mono."},
+    "fr": {"description": "Un affichage tête haute aux couleurs sombres d'un éditeur, composé en JetBrains Mono."},
+    "it": {"description": "Un head-up display nella palette scura di un editor, composto in JetBrains Mono."},
+    "nb": {"description": "Et head-up-display i en mørk editorpalett, satt med JetBrains Mono."},
+    "nl": {"description": "Een head-up display in een donker editorpalet, gezet in JetBrains Mono."},
+    "pl": {"description": "Wyświetlacz przezierny w ciemnej palecie edytora, złożony krojem JetBrains Mono."},
+    "pt-BR": {"description": "Um head-up display com a paleta escura de um editor, composto em JetBrains Mono."},
+    "sv": {"description": "En head-up-display i en mörk editorpalett, satt i JetBrains Mono."},
+    "zh-Hans": {"description": "深色编辑器配色的平视显示界面，使用 JetBrains Mono 字体。"}
+  }
+}

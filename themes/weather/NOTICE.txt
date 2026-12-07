@@ -1,0 +1,7 @@
+Weather
+
+The Lua source is from unfr0zen, by will-tm and unfr0zen contributors.
+Source: https://github.com/unfr0zen/unfr0zen/tree/50abcc3aba85792179c59bf489ba025a2aaa8001/crates/nestlocal/themes/weather
+Licensed under MIT, see LICENSE.
+The bundled fonts retain their SIL Open Font License and copyright notices
+in the fonts/ directory.

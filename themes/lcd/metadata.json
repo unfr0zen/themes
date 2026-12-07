@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "lcd",
+  "name": "LCD",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A round backlit LCD with seven-segment figures and a bar-graph rim.",
+  "translations": {
+    "cs": {"description": "Kulatý podsvícený LCD se sedmisegmentovými číslicemi a sloupcovým okrajem."},
+    "da": {"description": "En rund baggrundsbelyst LCD med syvsegmenttal og en søjlediagramkant."},
+    "de": {"description": "Ein rundes, hinterleuchtetes LCD mit Sieben-Segment-Ziffern und einem Balkenrand."},
+    "es": {"description": "Una pantalla LCD redonda retroiluminada con cifras de siete segmentos y un borde de barras."},
+    "fr": {"description": "Un écran LCD rond rétroéclairé, avec des chiffres à sept segments et un pourtour en bargraphe."},
+    "it": {"description": "Un LCD rotondo retroilluminato con cifre a sette segmenti e un bordo a barre."},
+    "nb": {"description": "En rund bakgrunnsbelyst LCD med sjusegmentstall og en stolpediagramkant."},
+    "nl": {"description": "Een rond verlicht lcd-scherm met zevensegmentcijfers en een staafdiagramrand."},
+    "pl": {"description": "Okrągły podświetlany wyświetlacz LCD z cyframi siedmiosegmentowymi i słupkową obwódką."},
+    "pt-BR": {"description": "Um LCD redondo retroiluminado com algarismos de sete segmentos e uma borda em gráfico de barras."},
+    "sv": {"description": "En rund bakgrundsbelyst LCD med sjusegmentssiffror och en stapeldiagramkant."},
+    "zh-Hans": {"description": "圆形背光液晶屏，带七段数字和柱状图边框。"}
+  }
+}

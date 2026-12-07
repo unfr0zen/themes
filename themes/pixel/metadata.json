@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "pixel",
+  "name": "Pixel",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "An animated 8-bit pixel-art dial in the PICO-8 palette.",
+  "translations": {
+    "cs": {"description": "Animovaný 8bitový pixel-artový ciferník v paletě PICO-8."},
+    "da": {"description": "En animeret 8-bit pixelkunst-skive i PICO-8-paletten."},
+    "de": {"description": "Ein animiertes 8-Bit-Pixel-Art-Zifferblatt in der PICO-8-Palette."},
+    "es": {"description": "Una esfera animada de pixel art de 8 bits con la paleta de PICO-8."},
+    "fr": {"description": "Un cadran animé en pixel art 8 bits, dans la palette PICO-8."},
+    "it": {"description": "Un quadrante animato in pixel art a 8 bit, nella palette PICO-8."},
+    "nb": {"description": "En animert 8-bits pikselkunstskive i PICO-8-paletten."},
+    "nl": {"description": "Een geanimeerde 8-bit pixelart-wijzerplaat in het PICO-8-palet."},
+    "pl": {"description": "Animowana tarcza w 8-bitowym pixel arcie, w palecie PICO-8."},
+    "pt-BR": {"description": "Um mostrador animado em pixel art de 8 bits, na paleta do PICO-8."},
+    "sv": {"description": "En animerad urtavla i 8-bitars pixelkonst med PICO-8-paletten."},
+    "zh-Hans": {"description": "采用 PICO-8 调色板的 8 位像素风动画表盘。"}
+  }
+}

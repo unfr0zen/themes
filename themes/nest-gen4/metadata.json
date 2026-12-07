@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "nest-gen4",
+  "name": "Nest 4th Gen",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A black dial with a glow in the color of what the system is doing.",
+  "translations": {
+    "cs": {"name": "Nest 4. generace", "description": "Černý ciferník se září v barvě toho, co systém právě dělá."},
+    "da": {"name": "Nest 4. generation", "description": "En sort skive med et skær i farven på det, systemet gør."},
+    "de": {"name": "Nest 4. Generation", "description": "Ein schwarzes Zifferblatt mit einem Leuchten in der Farbe dessen, was die Anlage gerade tut."},
+    "es": {"name": "Nest 4.ª generación", "description": "Una esfera negra con un resplandor del color de lo que está haciendo el sistema."},
+    "fr": {"name": "Nest 4e génération", "description": "Un cadran noir avec une lueur de la couleur de ce que fait le système."},
+    "it": {"name": "Nest 4ª generazione", "description": "Un quadrante nero con un bagliore del colore di ciò che sta facendo l'impianto."},
+    "nb": {"name": "Nest 4. generasjon", "description": "En svart skive med en glød i fargen på det systemet gjør."},
+    "nl": {"name": "Nest 4e generatie", "description": "Een zwarte wijzerplaat met een gloed in de kleur van wat het systeem doet."},
+    "pl": {"name": "Nest 4. generacji", "description": "Czarna tarcza z poświatą w kolorze tego, co akurat robi instalacja."},
+    "pt-BR": {"name": "Nest 4ª geração", "description": "Um mostrador preto com um brilho da cor do que o sistema está fazendo."},
+    "sv": {"name": "Nest 4:e generationen", "description": "En svart urtavla med ett sken i färgen av det systemet gör."},
+    "zh-Hans": {"name": "Nest 第四代", "description": "黑色表盘，光晕颜色随系统当前的工作状态而变。"}
+  }
+}

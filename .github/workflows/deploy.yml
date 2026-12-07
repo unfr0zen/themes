@@ -1,0 +1,266 @@
+name: Deploy CircleCI marketplace artifacts
+run-name: Deploy the newest signed marketplace on main
+
+on:
+  status:
+  workflow_dispatch:
+  # A backstop for a lost status event or a failed run: every run deploys the
+  # newest signed main commit that Pages does not have yet.
+  schedule:
+    - cron: "17 * * * *"
+
+# CircleCI generates and signs every asset. This workflow only verifies and
+# transports that completed artifact to GHCR and GitHub Pages.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  # One deployment at a time. A queued run picks the newest signed commit when
+  # it starts, so a newer run replacing it loses nothing. Unrelated commit
+  # statuses never take the slot.
+  group: >-
+    ${{ (github.ref == 'refs/heads/main' && (github.event_name != 'status' || (github.event.context == 'ci/circleci: sign' && github.event.state == 'success'))) && 'marketplace-deploy' || format('ignored-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && (github.event_name != 'status' || (github.event.context == 'ci/circleci: sign' && github.event.state == 'success')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      ready: ${{ steps.current.outputs.build }}
+      source: ${{ steps.current.outputs.source }}
+    steps:
+      - id: current
+        name: Find the newest signed main commit Pages does not have
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Whatever triggered this run, the newest main commit with a
+          # successful sign job is the one to publish; a skipped or failed
+          # pipeline on a later commit then cannot strand an earlier one.
+          source='' target=''
+          for sha in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=50" --jq '.[].sha'); do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            target=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/statuses?per_page=100" --jq '
+              [.[] | select(.context == "ci/circleci: sign")][0] | select(.state == "success") | .target_url')
+            if [[ -n "$target" ]]; then
+              source=$sha
+              break
+            fi
+          done
+          if [[ -z "$source" ]]; then
+            echo "No signed commit among main's latest 50"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Pages records the commit it was built from. Never go back to an
+          # older one; a rewritten main (diverged or unknown) moves forward.
+          if deployed=$(curl --fail --silent --show-error --retry 3 --max-filesize 4096 \
+              https://unfr0zen.github.io/themes/source.json | jq -er .source); then
+            [[ "$deployed" =~ ^[0-9a-f]{40}$ ]]
+            relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$deployed...$source" --jq .status 2>/dev/null || echo unknown)
+            if [[ "$relation" == identical || "$relation" == behind ]]; then
+              echo "Pages already serves $deployed ($relation to $source)"
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "Publishing $source"
+          {
+            echo "source=$source"
+            echo "target=$target"
+            echo "build=true"
+          } >> "$GITHUB_OUTPUT"
+      - name: Download and verify the signed CircleCI artifact
+        if: steps.current.outputs.build == 'true'
+        env:
+          SOURCE_SHA: ${{ steps.current.outputs.source }}
+          STATUS_TARGET: ${{ steps.current.outputs.target }}
+        run: |
+          api=https://circleci.com/api/v2
+          project=gh/unfr0zen/themes
+          # CircleCI commit statuses link to the workflow and job UUID.
+          # Resolve the numeric job through the fixed CircleCI API instead
+          # of fetching any URL supplied by the status.
+          [[ "$STATUS_TARGET" =~ ^https://app\.circleci\.com/workflow/([0-9a-f-]{36})/job/([0-9a-f-]{36})$ ]]
+          workflow=${BASH_REMATCH[1]}
+          job_id=${BASH_REMATCH[2]}
+          JOB_NUMBER=$(curl -fsS --retry 3 "$api/workflow/$workflow/job" |
+            jq -er --arg id "$job_id" --arg project "$project" '
+              .items[] | select(.id == $id and .name == "sign" and .project_slug == $project) | .job_number')
+          [[ "$JOB_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          job=$(curl -fsS --retry 3 "$api/project/$project/job/$JOB_NUMBER")
+          # A commit status alone does not prove provenance. Only accept the
+          # successful main signing job in this fixed project.
+          jq -e --arg project "$project" '
+            .status == "success" and .name == "sign" and
+            .project.slug == $project and .latest_workflow.name == "marketplace" and
+            any(.contexts[]; .name == "theme-signing")
+          ' <<< "$job" > /dev/null
+          pipeline=$(jq -er '.pipeline.id' <<< "$job")
+          [[ "$pipeline" =~ ^[0-9a-f-]{36}$ ]]
+          curl -fsS --retry 3 "$api/pipeline/$pipeline" | jq -e \
+            --arg project "$project" --arg source "$SOURCE_SHA" '
+              .project_slug == $project and .vcs.branch == "main" and
+              .vcs.revision == $source and
+              .vcs.origin_repository_url == "https://github.com/unfr0zen/themes" and
+              .vcs.target_repository_url == "https://github.com/unfr0zen/themes"
+            ' > /dev/null
+          artifacts=$(curl -fsS --retry 3 "$api/project/$project/$JOB_NUMBER/artifacts")
+          artifact_url() {
+            jq -er --arg path "$1" '[.items[] | select(.path == $path)] |
+              if length == 1 then .[0].url else error("missing CircleCI artifact: " + $path) end' <<< "$artifacts"
+          }
+          download() {
+            # URLs come from the fixed CircleCI project API, never arbitrary
+            # workflow inputs. Public artifacts need no CI credential.
+            [[ "$1" =~ ^https://([a-zA-Z0-9.-]+\.)?circle-artifacts\.com/ ]]
+            curl --fail --silent --show-error --location --retry 3 \
+              --proto '=https' --proto-redir '=https' "$1" --output "$2"
+          }
+          download "$(artifact_url deploy/marketplace.sha256)" marketplace.sha256
+          ARCHIVE_SHA256=$(cat marketplace.sha256)
+          [[ "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          download "$(artifact_url deploy/marketplace.tar.gz)" marketplace.tar.gz
+          echo "$ARCHIVE_SHA256  marketplace.tar.gz" | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import tarfile
+
+          # Never unpack links, executable code, or paths outside the
+          # three expected generated outputs.
+          identifier = r"[a-z0-9][a-z0-9_-]{0,63}"
+          files = re.compile(
+              rf"site/index\.json|site/previews/{identifier}/"
+              rf"(cooling|heating|idle|off)\.png|packages/{identifier}\.tar\.gz"
+          )
+          directories = re.compile(rf"site|site/previews|site/previews/{identifier}|packages")
+          seen = set()
+          with tarfile.open("marketplace.tar.gz", "r:gz") as archive:
+              for entry in archive.getmembers():
+                  name = entry.name.rstrip("/")
+                  if name in seen or not (
+                      entry.isfile() and files.fullmatch(name)
+                      or entry.isdir() and directories.fullmatch(name)
+                  ):
+                      raise SystemExit(f"Unexpected archive member: {entry.name!r}")
+                  seen.add(name)
+              archive.extractall("dist", filter="data")
+          if not (Path("dist") / "site/index.json").is_file():
+              raise SystemExit("Missing generated catalog index")
+          PY
+      - uses: oras-project/setup-oras@v2.0.1
+        if: steps.current.outputs.build == 'true'
+        with:
+          url: https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz
+          checksum: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
+      - name: Store immutable package archives in GHCR
+        if: steps.current.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          repository=ghcr.io/unfr0zen/themes
+          shopt -s nullglob
+          cd dist/packages
+          packages=(*.tar.gz)
+          (( ${#packages[@]} > 0 ))
+          for file in "${packages[@]}"; do
+            digest=$(sha256sum "$file" | cut -d ' ' -f1)
+            size=$(stat -c '%s' "$file")
+            target="$repository:sha256-$digest"
+            if manifest=$(oras manifest fetch "$target" 2>/dev/null); then
+              echo "Checking existing digest tag $target"
+            else
+              # A regular file is pushed as one raw blob, not wrapped in an
+              # additional tar archive. The tag retains it for future use.
+              oras push --artifact-type application/vnd.unfr0zen.theme.v1 \
+                --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+                "$target" "$file:application/gzip"
+              manifest=$(oras manifest fetch "$target")
+            fi
+            # Never overwrite an existing digest tag pointing at other bytes.
+            jq -e --arg digest "sha256:$digest" --argjson size "$size" '
+              .artifactType == "application/vnd.unfr0zen.theme.v1" and
+              (.layers | length) == 1 and .layers[0].digest == $digest and
+              .layers[0].size == $size and .layers[0].mediaType == "application/gzip"
+            ' <<< "$manifest" > /dev/null
+          done
+      - name: Verify anonymous access to package blobs
+        if: steps.current.outputs.build == 'true'
+        run: |
+          visibility_error() {
+            echo "::error::GHCR package is not publicly downloadable. On the first run, set the unfr0zen/themes container package visibility to Public in its package settings (https://github.com/orgs/unfr0zen/packages/container/package/themes), then rerun this workflow on main. The Pages index has not been deployed."
+          }
+          # This token is obtained without credentials, like the Home
+          # Assistant downloader. Do not reuse the Actions registry token.
+          if ! token=$(curl --fail --silent --show-error --retry 3 --get \
+              --data-urlencode service=ghcr.io \
+              --data-urlencode scope=repository:unfr0zen/themes:pull \
+              https://ghcr.io/token | jq -er '.token // .access_token'); then
+            visibility_error
+            exit 1
+          fi
+          shopt -s nullglob
+          packages=(dist/packages/*.tar.gz)
+          (( ${#packages[@]} > 0 ))
+          jq -e --argjson count "${#packages[@]}" '.themes | length == $count' dist/site/index.json > /dev/null
+          downloaded=$(mktemp)
+          trap 'rm -f "$downloaded"' EXIT
+          for file in "${packages[@]}"; do
+            id=${file##*/}
+            id=${id%.tar.gz}
+            digest=$(sha256sum "$file" | cut -d ' ' -f1)
+            url="https://ghcr.io/v2/unfr0zen/themes/blobs/sha256:$digest"
+            size=$(stat -c '%s' "$file")
+            # The actual downloadable bytes must match both the archive and
+            # the signed manifest advertised by the index.
+            jq -e --arg id "$id" --arg url "$url" --arg digest "$digest" '
+              any(.themes[]; .id == $id and .url == $url and
+                  (.manifest | @base64d | fromjson | .sha256) == $digest)
+            ' dist/site/index.json > /dev/null
+            if ! curl --fail --silent --show-error --location --retry 3 \
+                --connect-timeout 15 --max-time 120 --max-filesize "$size" \
+                --proto '=https' --proto-redir '=https' \
+                --header "Authorization: Bearer $token" --output "$downloaded" "$url"; then
+              visibility_error
+              exit 1
+            fi
+            echo "$digest  $downloaded" | sha256sum --check
+          done
+      - name: Record the source commit for the next deployment
+        if: steps.current.outputs.build == 'true'
+        env:
+          SOURCE_SHA: ${{ steps.current.outputs.source }}
+        run: |
+          jq -n --arg source "$SOURCE_SHA" '{source: $source}' > dist/site/source.json
+      - name: Upload Pages artifact
+        if: steps.current.outputs.build == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        name: Deploy marketplace index and previews
+        uses: actions/deploy-pages@v4

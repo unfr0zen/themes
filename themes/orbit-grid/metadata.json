@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "orbit-grid",
+  "name": "Orbit Grid",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A quiet, mint-tinted dial with orbital tick marks and HVAC-colored readouts.",
+  "translations": {
+    "cs": {"description": "Tichý mátově zabarvený ciferník s orbitálními značkami a údaji v barvách vytápění a chlazení."},
+    "da": {"description": "En stille, mynteblå skive med baneformede streger og aflæsninger i varme- og kølefarver."},
+    "de": {"description": "Ein ruhiges, mintgrünes Zifferblatt mit Orbit-Strichen und Anzeigen in den Farben von Heizen und Kühlen."},
+    "es": {"description": "Una esfera tranquila en tono menta, con marcas orbitales y lecturas en los colores de calefacción y refrigeración."},
+    "fr": {"description": "Un cadran sobre aux tons menthe, avec des graduations orbitales et des valeurs aux couleurs du chauffage et de la climatisation."},
+    "it": {"description": "Un quadrante sobrio color menta, con tacche orbitali e letture nei colori di riscaldamento e raffrescamento."},
+    "nb": {"description": "En rolig, mintfarget skive med banestreker og avlesninger i varme- og kjølefarger."},
+    "nl": {"description": "Een rustige, mintgetinte wijzerplaat met baanstreepjes en waarden in de kleuren van verwarmen en koelen."},
+    "pl": {"description": "Spokojna tarcza w odcieniu mięty, z orbitalnymi znacznikami i odczytami w kolorach grzania i chłodzenia."},
+    "pt-BR": {"description": "Um mostrador discreto em tom de menta, com marcações orbitais e leituras nas cores de aquecimento e resfriamento."},
+    "sv": {"description": "En stillsam, mintfärgad urtavla med banmarkeringar och värden i färgerna för värme och kyla."},
+    "zh-Hans": {"description": "安静的薄荷色表盘，带轨道刻度，读数按制热和制冷着色。"}
+  }
+}

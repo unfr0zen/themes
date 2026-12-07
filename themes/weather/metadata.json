@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "weather",
+  "name": "Weather",
+  "version": "0.1.1",
+  "api": 1,
+  "author": {"name": "will-tm / unfr0zen contributors"},
+  "license": "MIT AND OFL-1.1",
+  "description": "A window onto the weather outside, with animated sky, sun, moon, clouds, rain, snow and fog.",
+  "translations": {
+    "cs": {"name": "Počasí", "description": "Okno do počasí venku s animovanou oblohou, sluncem, měsícem, mraky, deštěm, sněhem a mlhou."},
+    "da": {"name": "Vejr", "description": "Et vindue ud til vejret med animeret himmel, sol, måne, skyer, regn, sne og tåge."},
+    "de": {"name": "Wetter", "description": "Ein Fenster zum Wetter draußen, mit animiertem Himmel, Sonne, Mond, Wolken, Regen, Schnee und Nebel."},
+    "es": {"name": "Tiempo", "description": "Una ventana al tiempo de fuera, con cielo, sol, luna, nubes, lluvia, nieve y niebla animados."},
+    "fr": {"name": "Météo", "description": "Une fenêtre sur le temps qu'il fait dehors, avec ciel, soleil, lune, nuages, pluie, neige et brouillard animés."},
+    "it": {"name": "Meteo", "description": "Una finestra sul tempo fuori, con cielo, sole, luna, nuvole, pioggia, neve e nebbia animati."},
+    "nb": {"name": "Vær", "description": "Et vindu mot været ute, med animert himmel, sol, måne, skyer, regn, snø og tåke."},
+    "nl": {"name": "Weer", "description": "Een venster op het weer buiten, met geanimeerde lucht, zon, maan, wolken, regen, sneeuw en mist."},
+    "pl": {"name": "Pogoda", "description": "Okno na pogodę za oknem, z animowanym niebem, słońcem, księżycem, chmurami, deszczem, śniegiem i mgłą."},
+    "pt-BR": {"name": "Clima", "description": "Uma janela para o tempo lá fora, com céu, sol, lua, nuvens, chuva, neve e neblina animados."},
+    "sv": {"name": "Väder", "description": "Ett fönster mot vädret ute, med animerad himmel, sol, måne, moln, regn, snö och dimma."},
+    "zh-Hans": {"name": "天气", "description": "一扇看向窗外天气的窗口，带动画天空、太阳、月亮、云、雨、雪和雾。"}
+  }
+}
