@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "linen",
+  "name": "Linen",
+  "version": "0.1.0",
+  "api": 1,
+  "author": {
+    "name": "yodie",
+    "url": "https://github.com/yodie98"
+  },
+  "license": "MIT AND OFL-1.1",
+  "description": "A warm matte paper light dial with charcoal ink numerals, muted terracotta and cerulean accents, and a compact daily weather range bar.",
+  "translations": {
+    "cs": {
+      "description": "Teplý matný papírový světlý ciferník s tmavými číslicemi, tlumenými terakotovými a modrými akcenty a kompaktním pruhem denního počasí."
+    },
+    "da": {
+      "description": "En varm mat papirlys urskive med mørke tal, afdæmpede terrakotta- og blå accenter samt en kompakt daglig vejrlinje."
+    },
+    "de": {
+      "description": "Ein warmes, mattes helles Papierzifferblatt mit anthrazitfarbenen Ziffern, gedeckten Terrakotta- und Blauakzenten und kompakter Wetterleiste."
+    },
+    "es": {
+      "description": "Una esfera clara de papel mate cálido con números en tinta carbón, acentos suaves en terracota y azul cerúleo, y barra compacta del clima diario."
+    },
+    "fr": {
+      "description": "Un cadran clair en papier mat chaleureux aux chiffres gris anthracite, accents terre cuite et bleu céruléen doux, et barre météo compacte."
+    },
+    "it": {
+      "description": "Un quadrante chiaro effetto carta opaca calda con cifre color grafite, accenti tenui in terracotta e blu ceruleo e barra meteo compatta."
+    },
+    "nb": {
+      "description": "En varm matt papirlys urskive med mørke tall, dempede terrakotta- og blå aksenter og en kompakt daglig værlinje."
+    },
+    "nl": {
+      "description": "Een warme matte lichte papierwijzerplaat met antracietkleurige cijfers, zachte terracotta- en blauwaccenten en een compacte weerbalk."
+    },
+    "pl": {
+      "description": "Ciepła, matowa jasna tarcza w kolorze papieru z grafitowymi cyframi, stonowanymi akcentami terakoty i błękitu oraz kompaktowym paskiem pogody."
+    },
+    "pt-BR": {
+      "description": "Um mostrador claro de papel fosco quente com números em grafite, acentos suaves em terracota e azul-cerúleo e barra compacta de previsão diária."
+    },
+    "sv": {
+      "description": "En varm matt ljus pappersurtavla med mörka siffror, dämpade terrakotta- och blå accenter samt en kompakt daglig väderstapel."
+    },
+    "zh-Hans": {
+      "description": "温暖的哑光纸质浅色表盘，配有炭黑色数字、柔和的陶土与天蓝色点缀及紧凑的每日天气范围条。"
+    }
+  }
+}
