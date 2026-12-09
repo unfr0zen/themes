@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "obsidian",
+  "name": "Obsidian",
+  "version": "0.1.0",
+  "api": 1,
+  "author": {
+    "name": "yodie",
+    "url": "https://github.com/yodie98"
+  },
+  "license": "MIT AND OFL-1.1",
+  "description": "A pure OLED black minimal dial with high-contrast numerals, subtle HVAC color accents, and a compact daily weather range bar.",
+  "translations": {
+    "cs": {
+      "description": "Čistě černý OLED minimalistický ciferník s vysoce kontrastními číslicemi, jemnými akcenty vytápění a chlazení a kompaktním pruhem denního počasí."
+    },
+    "da": {
+      "description": "En ren OLED-sort minimalistisk urskive med højkontrasttal, diskrete varme- og køleaccenter og en kompakt daglig vejrlinje."
+    },
+    "de": {
+      "description": "Ein tiefschwarzes OLED-Minimal-Zifferblatt mit kontrastreichen Ziffern, dezenten Heiz- und Kühlakzenten und kompakter Wetterleiste."
+    },
+    "es": {
+      "description": "Una esfera minimalista en negro OLED puro con números de alto contraste, sutiles acentos de climatización y barra compacta del clima diario."
+    },
+    "fr": {
+      "description": "Un cadran minimaliste noir OLED pur aux chiffres très contrastés, accents CVC subtils et barre météo quotidienne compacte."
+    },
+    "it": {
+      "description": "Un quadrante minimalista nero OLED puro con cifre ad alto contrasto, discreti accenti di climatizzazione e barra meteo giornaliera compatta."
+    },
+    "nb": {
+      "description": "En ren OLED-svart minimal urskive med høykontrasttall, subtile varme- og kjøleaksenter og en kompakt daglig værlinje."
+    },
+    "nl": {
+      "description": "Een puur OLED-zwarte minimalistische wijzerplaat met contrastrijke cijfers, subtiele verwarmings- en koelaccenten en een compacte dagelijkse weerbalk."
+    },
+    "pl": {
+      "description": "Głęboko czarna minimalistyczna tarcza OLED z kontrastowymi cyframi, subtelnymi akcentami HVAC i kompaktowym paskiem pogody."
+    },
+    "pt-BR": {
+      "description": "Um mostrador minimalista preto OLED puro com números de alto contraste, acentos sutis de climatização e barra compacta de previsão diária."
+    },
+    "sv": {
+      "description": "En ren OLED-svart minimal urtavla med högkontrastsiffror, subtila värme- och kylaccenter samt en kompakt daglig väderstapel."
+    },
+    "zh-Hans": {
+      "description": "纯黑 OLED 极简表盘，配有高对比度数字、柔和的冷暖色调点缀及紧凑的每日天气范围条。"
+    }
+  }
+}
