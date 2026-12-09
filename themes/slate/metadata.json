@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "slate",
+  "name": "Slate",
+  "version": "0.1.0",
+  "api": 1,
+  "author": {
+    "name": "yodie",
+    "url": "https://github.com/yodie98"
+  },
+  "license": "MIT AND OFL-1.1",
+  "description": "A calm matte slate-gray minimal dial with crisp numerals, subtle HVAC color accents, and a compact daily weather range bar.",
+  "translations": {
+    "cs": {
+      "description": "Klidný matný břidlicově šedý minimalistický ciferník s ostrými číslicemi, jemnými akcenty vytápění a chlazení a kompaktním pruhem denního počasí."
+    },
+    "da": {
+      "description": "En rolig mat skifergrå minimalistisk urskive med skarpe tal, diskrete varme- og køleaccenter og en kompakt daglig vejrlinje."
+    },
+    "de": {
+      "description": "Ein ruhiges, matt schiefergraues Minimal-Zifferblatt mit klaren Ziffern, dezenten Heiz- und Kühlakzenten und kompakter Wetterleiste."
+    },
+    "es": {
+      "description": "Una esfera minimalista en gris pizarra mate con números nítidos, sutiles acentos de climatización y una barra compacta del clima diario."
+    },
+    "fr": {
+      "description": "Un cadran minimaliste gris ardoise mat aux chiffres nets, accents CVC subtils et barre météo quotidienne compacte."
+    },
+    "it": {
+      "description": "Un quadrante minimalista grigio ardesia opaco con cifre nitide, discreti accenti di climatizzazione e una barra meteo giornaliera compatta."
+    },
+    "nb": {
+      "description": "En rolig matt skifergrå minimal urskive med skarpe tall, subtile varme- og kjøleaksenter og en kompakt daglig værlinje."
+    },
+    "nl": {
+      "description": "Een rustige mat leigrijze minimalistische wijzerplaat met scherpe cijfers, subtiele verwarmings- en koelaccenten en een compacte dagelijkse weerbalk."
+    },
+    "pl": {
+      "description": "Spokojna, matowa łupkowoszara tarcza minimalistyczna z wyraźnymi cyframi, subtelnymi akcentami HVAC i kompaktowym paskiem pogody."
+    },
+    "pt-BR": {
+      "description": "Um mostrador minimalista cinza-ardósia fosco com números nítidos, acentos sutis de climatização e uma barra compacta de previsão diária."
+    },
+    "sv": {
+      "description": "En lugn matt skiffergrå minimal urtavla med skarpa siffror, subtila värme- och kylaccenter samt en kompakt daglig väderstapel."
+    },
+    "zh-Hans": {
+      "description": "沉稳的哑光板岩灰极简表盘，配有清晰数字、柔和的冷暖色调点缀及紧凑的每日天气范围条。"
+    }
+  }
+}
