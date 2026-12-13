@@ -68,11 +68,14 @@ local function degree(gfx, size)
 end
 
 -- What the label says, and its colour.
-local function label_of(t)
+local function label_of(t, fan)
   if t.safety then return tr("SAFETY"), P.safety end
-  if t.mode == "off" then return "", P.off end  -- the big OFF says it
-  if t.hvac == "heating" then return tr("HEATING"), P.heat end
-  if t.hvac == "cooling" then return tr("COOLING"), P.cool end
+  if t.hvac == "heating" and t.mode ~= "off" then return tr("HEATING"), P.heat end
+  if t.hvac == "cooling" and t.mode ~= "off" then return tr("COOLING"), P.cool end
+  if t.mode == "off" then
+    if fan then return tr("FAN"), P.fan end   -- nothing else on: say the fan
+    return "", P.off                          -- the big OFF says it
+  end
   if t.eco then return tr("ECO"), P.eco end
   if t.mode == "heat" then return tr("HEAT"), P.heat end
   if t.mode == "cool" then return tr("COOL"), P.cool end
@@ -82,9 +85,19 @@ end
 
 -- The mode icons: where each goes and whether it moves. Heat-cool shows
 -- the flame on the left and the snowflake on the right, the one at work
--- moving; the other modes one icon on the right.
-local function mode_icons(t, running)
+-- moving; the other modes one icon on the right. The fan running alone
+-- takes the right-hand place, turning.
+local function mode_icons(t, running, fan)
   local M = P.mode
+  if fan and not running then
+    if t.mode == "heat-cool" and not t.eco then
+      return {
+        { id = "flame", x = 2 * C - M.x, slot = "mode_left", moving = false },
+        { id = "fan", x = M.x, slot = "mode", moving = true },
+      }
+    end
+    return { { id = "fan", x = M.x, slot = "mode", moving = true } }
+  end
   if t.mode == "off" then return {} end
   if t.mode == "heat-cool" and not t.eco then
     return {
@@ -343,6 +356,7 @@ function home.draw(gfx, ui)
   local unit = t.unit
   local now = ui.now
   local running = t.mode ~= "off" and (t.hvac == "heating" or t.hvac == "cooling")
+  local fan = ui.fan_on and not running
   local comet_on = P.motion ~= "static" and t.current ~= nil
     and (running or (P.motion == "always" and t.mode ~= "off"))
   local comet_wake, spin_wake, flicker_wake
@@ -353,7 +367,7 @@ function home.draw(gfx, ui)
   local a_now = t.current and rim_angle(t, t.current)
   local a_goal = rim_angle(t, goal(t))
   if comet_on and math.abs(a_goal - a_now) >= P.rim.min_gap then
-    local _, col = label_of(t)
+    local _, col = label_of(t, fan)
     comet_wake = comet(gfx, ui, col, a_now, a_goal)
   else
     comet_wake = nil
@@ -361,7 +375,7 @@ function home.draw(gfx, ui)
   markers(gfx, t, a_now, a_goal)
 
   -- Label.
-  local label, label_color = label_of(t)
+  local label, label_color = label_of(t, fan)
   text(gfx, label, C, P.label.y, P.label.size, label_color)
 
   -- The target, or both ends in heat-cool, or OFF.
@@ -369,7 +383,7 @@ function home.draw(gfx, ui)
     text(gfx, tr("OFF"), C + 4, P.big.y + 4, 72, P.shadow)
     text(gfx, tr("OFF"), C, P.big.y, 72, P.off)
   elseif t.mode == "heat-cool" and t.low and t.high then
-    local icons = mode_icons(t, running)
+    local icons = mode_icons(t, running, fan)
     if #icons == 2 then
       -- Centred, between the icons' inner edges.
       local M = P.mode
@@ -408,7 +422,7 @@ function home.draw(gfx, ui)
 
   -- Mode icons, each moved above or below the room's temperature when
   -- that comes round to it.
-  for _, ic in ipairs(mode_icons(t, running)) do
+  for _, ic in ipairs(mode_icons(t, running, fan)) do
     local M = P.mode
     local x, y = ic.x, M.y
     local half = M.cell * 6
@@ -421,7 +435,14 @@ function home.draw(gfx, ui)
       end
     end
     local moving = P.motion ~= "static" and ic.moving
-    if S[ic.id].spin and moving then
+    if S[ic.id].spin == "steady" and moving then
+      -- Round and round in steps; it looks the same every quarter turn.
+      local F = P.fan_spin
+      local k = math.floor(now / F.step)
+      sprite(gfx, ic.slot, ic.id, false, M.cell, x, y, nil, nil, (k % F.steps) * 90 / F.steps)
+      local w = F.step - now % F.step
+      if not spin_wake or w < spin_wake then spin_wake = w end
+    elseif S[ic.id].spin and moving then
       -- A full turn that slows to a stop, a rest, then again.
       local K = P.spin
       local p = now % (K.turn + K.rest)

@@ -12,6 +12,7 @@ return {
   cool = "#4efefe",     -- Clottie cyan
   heat = "#ff8a3d",
   eco = "#3ddc84",
+  fan = "#c8ccd4",
   off = "#6b7280",
   track = "#23262f",    -- the faint ring the rim markers sit on
   safety = "#ff4d4d",
@@ -50,4 +51,5 @@ return {
 
   flicker = 0.14,       -- seconds per frame of the flame
   spin = { turn = 1.6, rest = 1.2 },  -- seconds: the snowflake's turn, then its rest
+  fan_spin = { steps = 8, step = 0.1 },  -- the fan: positions per quarter turn, seconds each
 }

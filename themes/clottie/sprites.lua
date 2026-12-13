@@ -106,6 +106,24 @@ return {
     },
   },
 
+  -- The fan, shown while the blower runs alone; it turns in steps.
+  fan = {
+    spin = "steady",
+    rows = {
+      "...lll.....",
+      "..llll.....",
+      "...lll...l.",
+      ".....l..lll",
+      ".....l..lll",
+      "lllllklllll",
+      "lll..l.....",
+      "lll..l.....",
+      ".l...lll...",
+      ".....llll..",
+      ".....lll...",
+    },
+  },
+
   leaf = {
     rows = {
       "......ddddd",
