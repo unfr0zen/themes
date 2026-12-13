@@ -199,8 +199,12 @@ end
 -- of the thermostat's range sits at 12 o'clock, warmer clockwise.
 local function rim_angle(t, value)
   local M = P.rim
-  local mid = (t.min + t.max) / 2
-  local a = (value - mid) / (t.max - t.min) * 2 * M.span
+  -- The limits come as 9 and 32 °C, in Fahrenheit 48.2 and 89.6, but the
+  -- lowest and highest targets it shows there are 50 and 90.
+  local lo, hi = t.min, t.max
+  if t.unit == "F" then lo, hi = 50, 90 end
+  local mid = (lo + hi) / 2
+  local a = (value - mid) / (hi - lo) * 2 * M.span
   return anim.clamp(a, -M.span, M.span)
 end
 
