@@ -6,5 +6,5 @@
   "api": 1,
   "author": {"name": "vemboy20", "url": "https://github.com/vemboy200"},
   "license": "MIT AND OFL-1.1",
-  "description": "A pixel-art dial in teal and cyan, with a pixel flow along the rim and animated flame and snowflake icons."
+  "description": "A pixel-art dial in teal and cyan: a big pixel target, a flow along the rim while heating or cooling, animated flame, snowflake and fan icons, and the weather along the bottom."
 }
