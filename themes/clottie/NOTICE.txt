@@ -1,0 +1,9 @@
+Clottie
+
+The Lua source and sprites are by vemboy20, licensed under MIT, see LICENSE.
+The bundled Press Start 2P font retains its SIL Open Font License and
+copyright notice in the fonts/ directory.
+
+The MIT license covers the code and sprites, not the Clottie name: a modified
+version should go by another name. The Clottie mascot and logos are not part
+of this theme.
