@@ -235,10 +235,10 @@ local function high_end(t)
   return t.hvac == "cooling" or t.range == "high"
 end
 
--- The temperatures as drawn: each glides to a new value instead of
--- jumping, so a change from the app or HA moves the markers and counts
--- the numbers over like a turn of the ring does. Returns them and whether
--- any is still on its way.
+-- The temperatures as drawn: a change from the app or HA glides there,
+-- moving the markers and counting the numbers over. While the ring turns
+-- they follow it at once, as its own steps already move them one by one.
+-- Returns them and whether any is still on its way.
 local glide = {
   target = anim.follower(P.glide, 0.02),
   low = anim.follower(P.glide, 0.02),
@@ -246,11 +246,14 @@ local glide = {
   room = anim.follower(P.glide, 0.02),
 }
 
-local function shown(t, now)
+local function shown(t, now, turned)
   local v, moving = {}, false
+  local turning = turned and now - turned >= 0 and now - turned < P.turn_hold
   local function one(k, value)
     if value == nil then return nil end
     if P.motion == "static" then return value end
+    -- A new follower lands on its first value at once.
+    if turning then glide[k] = anim.follower(P.glide, 0.02) end
     local x, m = glide[k](value, now)
     moving = moving or m
     return x
@@ -388,7 +391,7 @@ function home.draw(gfx, ui)
   gfx:clear(P.bg)
 
   track(gfx)
-  local v, gliding = shown(t, now)
+  local v, gliding = shown(t, now, ui.changed and ui.changed.turned)
   local a_now = v.room and rim_angle(t, v.room)
   local a_goal = v.goal and rim_angle(t, v.goal)
   if comet_on and a_goal and math.abs(a_goal - a_now) >= P.rim.min_gap then
