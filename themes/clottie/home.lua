@@ -168,11 +168,8 @@ end
 
 -- Both ends of heat-cool, the halves of Celsius small like the big
 -- number's. Between the two mode icons they shrink to fit.
-local function range_numbers(gfx, t, x, room)
+local function range_numbers(gfx, t, lo, hi, x, room)
   local R = P.range
-  -- The ends as given: `nudge` follows `target`, not the picked end, and
-  -- added here it rounded the end a degree off as soon as one was picked.
-  local lo, hi = t.low, t.high
   local function width(v, size)
     local whole, half = thermostat.digits(v, t.unit)
     local w = gfx:measure(whole, { font = "pixel", size = size })
@@ -233,16 +230,45 @@ local function marker_point(angle)
   return math.floor(x / G + 0.5) * G, math.floor(y / G + 0.5) * G
 end
 
--- The target the system works towards: the set temperature, or in
--- heat-cool the end being worked towards (or picked).
-local function goal(t)
-  if t.mode == "heat-cool" and t.low and t.high then
-    if t.hvac == "cooling" or t.range == "high" then
-      return t.high
-    end
-    return t.low
+-- In heat-cool, whether the high end is the one worked towards (or picked).
+local function high_end(t)
+  return t.hvac == "cooling" or t.range == "high"
+end
+
+-- The temperatures as drawn: a change from the app or HA glides there,
+-- moving the markers and counting the numbers over. While the ring turns
+-- they follow it at once, as its own steps already move them one by one.
+-- Returns them and whether any is still on its way.
+local glide = {
+  target = anim.follower(P.glide, 0.02),
+  low = anim.follower(P.glide, 0.02),
+  high = anim.follower(P.glide, 0.02),
+  room = anim.follower(P.glide, 0.02),
+}
+
+local function shown(t, now, turned)
+  local v, moving = {}, false
+  local turning = turned and now - turned >= 0 and now - turned < P.turn_hold
+  local function one(k, value)
+    if value == nil then return nil end
+    if P.motion == "static" then return value end
+    -- A new follower lands on its first value at once.
+    if turning then glide[k] = anim.follower(P.glide, 0.02) end
+    local x, m = glide[k](value, now)
+    moving = moving or m
+    return x
   end
-  return t.target + (t.nudge or 0)
+  -- The ends as given: `nudge` follows `target`, not the picked end, and
+  -- added to an end it rounded it a degree off as soon as one was picked.
+  if t.mode == "heat-cool" and t.low and t.high then
+    v.low, v.high = one("low", t.low), one("high", t.high)
+    v.goal = high_end(t) and v.high or v.low
+  elseif t.target then
+    v.target = one("target", t.target + (t.nudge or 0))
+    v.goal = v.target
+  end
+  v.room = one("room", t.current)
+  return v, moving
 end
 
 -- The track the markers and the flow run on: a faint band of blocks over
@@ -331,7 +357,7 @@ end
 -- The two markers on the rim: the room's (dim) and the target's (bright).
 -- In heat-cool both ends show, in the colours of their numbers, the one
 -- not being worked towards dimmer.
-local function markers(gfx, t, a_now, a_goal)
+local function markers(gfx, t, v, a_now, a_goal)
   if a_now then
     local x, y = marker_point(a_now)
     sprite(gfx, "mark_now", "mark_now", false, P.rim.cell_now, x, y)
@@ -339,14 +365,15 @@ local function markers(gfx, t, a_now, a_goal)
   if t.mode == "off" then return end
   local cell = P.rim.cell_target
   if t.mode == "heat-cool" and t.low and t.high then
-    local high = t.hvac == "cooling" or t.range == "high"
-    local other = high and t.low or t.high
+    local high = high_end(t)
+    local other = high and v.low or v.high
     local x, y = marker_point(rim_angle(t, other))
     sprite(gfx, "mark_other", "mark_target", false, cell, x, y, P.rim.other, high and P.heat or P.cool)
     x, y = marker_point(a_goal)
     sprite(gfx, "mark_target", "mark_target", false, cell, x, y, nil, high and P.cool or P.heat)
     return
   end
+  if not a_goal then return end
   local x, y = marker_point(a_goal)
   sprite(gfx, "mark_target", "mark_target", false, cell, x, y)
 end
@@ -364,15 +391,16 @@ function home.draw(gfx, ui)
   gfx:clear(P.bg)
 
   track(gfx)
-  local a_now = t.current and rim_angle(t, t.current)
-  local a_goal = rim_angle(t, goal(t))
-  if comet_on and math.abs(a_goal - a_now) >= P.rim.min_gap then
+  local v, gliding = shown(t, now, ui.changed and ui.changed.turned)
+  local a_now = v.room and rim_angle(t, v.room)
+  local a_goal = v.goal and rim_angle(t, v.goal)
+  if comet_on and a_goal and math.abs(a_goal - a_now) >= P.rim.min_gap then
     local _, col = label_of(t, fan)
     comet_wake = comet(gfx, ui, col, a_now, a_goal)
   else
     comet_wake = nil
   end
-  markers(gfx, t, a_now, a_goal)
+  markers(gfx, t, v, a_now, a_goal)
 
   -- Label.
   local label, label_color = label_of(t, fan)
@@ -387,12 +415,12 @@ function home.draw(gfx, ui)
     if #icons == 2 then
       -- Centred, between the icons' inner edges.
       local M = P.mode
-      range_numbers(gfx, t, C, 2 * (M.x - M.cell * 6 - M.gap - C))
+      range_numbers(gfx, t, v.low, v.high, C, 2 * (M.x - M.cell * 6 - M.gap - C))
     else
-      range_numbers(gfx, t, P.big.x)
+      range_numbers(gfx, t, v.low, v.high, P.big.x)
     end
   else
-    big_number(gfx, t.target + (t.nudge or 0), unit, P.big.x, P.big.y)
+    big_number(gfx, v.target, unit, P.big.x, P.big.y)
   end
 
   -- Minutes to target while running.
@@ -509,7 +537,7 @@ function home.draw(gfx, ui)
   for _, w in ipairs({ comet_wake or false, spin_wake or false, flicker_wake or false }) do
     if w and (not again or w < again) then again = w end
   end
-  if again == 0 then return true end
+  if again == 0 or gliding then return true end
   if again then gfx:wake(again) end
   return false
 end
