@@ -49,6 +49,7 @@ return {
     grow = 0.35, travel = 1.4, pause = 0.9,  -- seconds
   },
 
+  glide = 0.12,         -- seconds: how fast the markers and numbers catch up with a new temperature
   flicker = 0.14,       -- seconds per frame of the flame
   spin = { turn = 1.6, rest = 1.2 },  -- seconds: the snowflake's turn, then its rest
   fan_spin = { steps = 8, step = 0.1 },  -- the fan: positions per quarter turn, seconds each
