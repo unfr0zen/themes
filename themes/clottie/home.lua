@@ -396,7 +396,13 @@ function home.draw(gfx, ui)
   local a_goal = v.goal and rim_angle(t, v.goal)
   if comet_on and a_goal and math.abs(a_goal - a_now) >= P.rim.min_gap then
     local _, col = label_of(t, fan)
-    comet_wake = comet(gfx, ui, col, a_now, a_goal)
+    -- The system overshoots the target before it stops; from there the flow
+    -- runs on from the target, so cooling never points warmer nor heating cooler.
+    local from, to = a_now, a_goal
+    if (t.hvac == "cooling" and to > from) or (t.hvac == "heating" and to < from) then
+      from, to = to, from
+    end
+    comet_wake = comet(gfx, ui, col, from, to)
   else
     comet_wake = nil
   end
