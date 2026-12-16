@@ -574,6 +574,47 @@ local function draw_indoor_row(gfx, c, t, big)
   })
 end
 
+local function resolve_weather_range(weather)
+  local fc = weather.forecast
+  local daily = fc and fc.daily
+  local today = daily and daily[1]
+  local lo_c = today and today.temp_low_c
+  local hi_c = today and today.temp_high_c
+  if lo_c ~= nil and hi_c ~= nil and hi_c > lo_c then
+    return lo_c, hi_c
+  end
+
+  local hourly = fc and fc.hourly
+  if type(hourly) == "table" and #hourly > 0 then
+    local h_lo = weather.temp_c
+    local h_hi = weather.temp_c
+    local limit = math.min(#hourly, 24)
+    for i = 1, limit do
+      local tc = hourly[i] and hourly[i].temp_c
+      if type(tc) == "number" then
+        if h_lo == nil or tc < h_lo then
+          h_lo = tc
+        end
+        if h_hi == nil or tc > h_hi then
+          h_hi = tc
+        end
+      end
+    end
+    if h_lo ~= nil and h_hi ~= nil and h_hi > h_lo then
+      return h_lo, h_hi
+    end
+  end
+
+  local tomorrow = daily and daily[2]
+  local t_lo = tomorrow and tomorrow.temp_low_c
+  local t_hi = tomorrow and tomorrow.temp_high_c
+  if t_lo ~= nil and t_hi ~= nil and t_hi > t_lo then
+    return t_lo, t_hi
+  end
+
+  return nil, nil
+end
+
 local function draw_weather_row(gfx, c, ui, t)
   local weather = ui.nest and ui.nest.weather
   if not weather or weather.temp_c == nil then
@@ -584,9 +625,7 @@ local function draw_weather_row(gfx, c, ui, t)
   local opts_main = { font = "medium", size = 31.0 }
   local opts_sm = { font = "medium", size = 26.0 }
 
-  local daily = weather.forecast and weather.forecast.daily and weather.forecast.daily[1]
-  local lo_c = daily and daily.temp_low_c
-  local hi_c = daily and daily.temp_high_c
+  local lo_c, hi_c = resolve_weather_range(weather)
   local show_icon = has_weather_icon(weather.condition)
   local icon_w = show_icon and 34 or 0
 
