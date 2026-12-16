@@ -20,6 +20,19 @@ return {
     sun = "#d97706",
     dot_core = "#1c1917",
   },
+  hvac_wash = {
+    heat = "#d45d3b",
+    cool = "#2b7ca8",
+    fill_alpha = 0.085,
+    glow_base = 0.16,
+    glow_pulse = 0.045,
+  },
+  precip = {
+    rain_color = "#4e7fa0",
+    snow_color = "#748ea6",
+    snow_core = "#ffffff",
+    flash_color = "#ffffff",
+  },
   ring = {
     from = 222,
     to = 498,
@@ -30,11 +43,11 @@ return {
     cur_outer = 223,
   },
   layout = {
-    status_y = 114,
-    hero_y = 270,
-    hero_hc_y = 236,
-    indoor_y = 320,
-    weather_y = 378,
-    clock_y = 440,
+    status_y = 99,
+    hero_y = 250,
+    hero_hc_y = 218,
+    indoor_y = 308,
+    weather_y = 368,
+    clock_y = 434,
   },
 }

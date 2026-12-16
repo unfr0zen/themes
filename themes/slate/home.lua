@@ -10,12 +10,245 @@ local P = require("palette")
 local C = P.colors
 local R = P.ring
 local L = P.layout
+local W = P.hvac_wash
+local PR = P.precip
 
 local home = {}
 
 local follow_target = anim.follower(0.08, 0.08)
 local follow_low = anim.follower(0.08, 0.08)
 local follow_high = anim.follower(0.08, 0.08)
+
+local run_p = 0
+local last_hvac_col = nil
+local last_now = nil
+local prev_hvac = nil
+local quad = { 0, 0, 0, 0, 0, 0, 0, 0 }
+
+-- Deterministic pseudo-random in [0, 1) for particle fields.
+local function hash(i, k)
+  local x = math.sin(i * 12.9898 + k * 78.233) * 43758.5453
+  return x - math.floor(x)
+end
+
+local function ensure_precip_sprites(gfx)
+  -- Tapered rain streak sprite (12 x 64).
+  gfx:layer("slate_rain", PR.rain_color .. ":v2", function(g)
+    local steps = 8
+    for i = 1, steps do
+      local y0 = (i - 1) / steps * 64
+      local y1 = i / steps * 64
+      local a = (i / steps) ^ 1.3
+      g:line(6, y0, 6, y1, 3.6, color.with_alpha(PR.rain_color, a), true)
+    end
+  end, 12, 64)
+
+  -- Crisp 6-pointed crystalline snowflake sprite with V-branches (40 x 40).
+  gfx:layer("slate_flake", PR.snow_color .. ":" .. PR.snow_core .. ":v2", function(g)
+    local cx, cy = 20, 20
+    local arm_r = 16.0
+    local branch_base = 9.2
+    local branch_len = 5.4
+    local branch_ang = 0.78 -- ~45 deg off each arm
+
+    -- Very subtle icy halo behind the crystal.
+    g:circle(cx, cy, 16.5, color.with_alpha(PR.snow_color, 0.08))
+    g:circle(cx, cy, 10.5, color.with_alpha(PR.snow_color, 0.12))
+
+    local arms = {}
+    local branches = {}
+    for k = 0, 5 do
+      local a = k * (math.pi / 3)
+      local ca, sa = math.cos(a), math.sin(a)
+      arms[#arms + 1] = cx
+      arms[#arms + 1] = cy
+      arms[#arms + 1] = cx + ca * arm_r
+      arms[#arms + 1] = cy + sa * arm_r
+
+      local bx = cx + ca * branch_base
+      local by = cy + sa * branch_base
+      for _, side in ipairs({ -1, 1 }) do
+        local ba = a + side * branch_ang
+        branches[#branches + 1] = bx
+        branches[#branches + 1] = by
+        branches[#branches + 1] = bx + math.cos(ba) * branch_len
+        branches[#branches + 1] = by + math.sin(ba) * branch_len
+      end
+    end
+
+    g:lines(branches, 1.8, color.with_alpha(PR.snow_color, 0.92))
+    g:lines(arms, 2.2, color.with_alpha(PR.snow_core, 0.96))
+    g:circle(cx, cy, 2.6, color.with_alpha(PR.snow_core, 0.98))
+  end, 40, 40)
+  -- Crisp icy hailstone pellet sprite (20 x 20).
+  gfx:layer("slate_hail", PR.snow_color .. ":" .. PR.snow_core .. ":v1", function(g)
+    local cx, cy = 10, 10
+    g:circle(cx, cy, 8.2, color.with_alpha(PR.rain_color, 0.22))
+    g:circle(cx, cy, 5.6, color.with_alpha(PR.snow_color, 0.92))
+    g:circle(cx - 0.8, cy - 0.8, 3.6, color.with_alpha(PR.snow_core, 0.96))
+    g:circle(cx - 1.8, cy - 1.8, 1.5, color.with_alpha(C.white, 1.0))
+  end, 20, 20)
+end
+
+local function precip_profile(condition)
+  local c = condition and string.lower(condition) or ""
+  if c == "rainy" then
+    return 0.65, 0, 0, false
+  elseif c == "pouring" then
+    return 1.45, 0, 0, false
+  elseif c == "lightning" then
+    return 0, 0, 0, true
+  elseif c == "lightning-rainy" then
+    return 1.25, 0, 0, true
+  elseif c == "snowy" then
+    return 0, 0.9, 0, false
+  elseif c == "snowy-rainy" then
+    return 0.45, 0.55, 0, false
+  elseif c == "hail" then
+    return 0.30, 0, 1.0, false
+  end
+  return 0, 0, 0, false
+end
+
+local function draw_rain(gfx, size, now, intensity, layer_band)
+  if intensity <= 0 then
+    return
+  end
+  local is_near = layer_band == "near"
+  local boost = math.max(0, intensity - 1.0)
+  local count = math.floor((is_near and 16 or 52) * intensity + 0.5)
+  local base_speed = (is_near and 520 or 330) * (1 + 0.18 * boost)
+  local base_len = (is_near and 34 or 22) * (1 + 0.15 * boost)
+  local base_w = is_near and 3.9 or 2.6
+  local slant = 0.22 + 0.10 * math.min(intensity, 1.35)
+  local alpha = math.min(0.62, (is_near and 0.36 or 0.46) + 0.12 * boost)
+  local seed_off = is_near and 300 or 0
+
+  gfx:save()
+  gfx:alpha(alpha)
+  for i = 1, count do
+    local s = i + seed_off
+    local speed = base_speed * (0.78 + 0.48 * hash(s, 1))
+    local len = base_len * (0.75 + 0.55 * hash(s, 2))
+    local span = size + len + 40
+    local y = ((hash(s, 3) * span + now * speed) % span) - len - 20
+    local x0 = (hash(s, 4) * (size + 140) - 70 + y * slant) % (size + 140) - 70
+    local dx = len * slant
+    local hw = base_w * 0.5
+
+    quad[1], quad[2] = x0 - dx - hw, y - len
+    quad[3], quad[4] = x0 - dx + hw, y - len
+    quad[5], quad[6] = x0 + hw, y
+    quad[7], quad[8] = x0 - hw, y
+    gfx:warp_layer("slate_rain", quad)
+  end
+  gfx:restore()
+end
+
+local function draw_snow(gfx, size, now, intensity, layer_band)
+  if intensity <= 0 then
+    return
+  end
+  local is_near = layer_band == "near"
+  local count = math.floor((is_near and 16 or 42) * intensity + 0.5)
+  local base_speed = is_near and 54 or 30
+  local base_r = is_near and 11.0 or 6.4
+  local alpha = is_near and 0.68 or 0.72
+  local seed_off = is_near and 700 or 500
+
+  gfx:save()
+  gfx:alpha(alpha)
+  for i = 1, count do
+    local s = i + seed_off
+    local speed = base_speed * (0.68 + 0.65 * hash(s, 1))
+    local r = base_r * (0.70 + 0.60 * hash(s, 2))
+    local span = size + 40
+    local y = ((hash(s, 3) * span + now * speed) % span) - 20
+    local sway_amp = (is_near and 24 or 14) * (0.6 + 0.8 * hash(s, 5))
+    local sway_freq = 0.55 + 0.75 * hash(s, 6)
+    local phase = hash(s, 7) * 6.283
+    local x = (hash(s, 4) * (size + 40) - 20) + math.sin(now * sway_freq + phase) * sway_amp
+    local spin = (hash(s, 8) - 0.5) * 1.2
+    local rot = phase + now * spin
+    local ca = math.cos(rot) * r
+    local sa = math.sin(rot) * r
+
+    quad[1], quad[2] = x - ca + sa, y - sa - ca
+    quad[3], quad[4] = x + ca + sa, y + sa - ca
+    quad[5], quad[6] = x + ca - sa, y + sa + ca
+    quad[7], quad[8] = x - ca - sa, y - sa + ca
+    gfx:warp_layer("slate_flake", quad)
+  end
+  gfx:restore()
+end
+
+local function draw_hail(gfx, size, now, intensity, layer_band)
+  if intensity <= 0 then
+    return
+  end
+  local is_near = layer_band == "near"
+  local count = math.floor((is_near and 14 or 36) * intensity + 0.5)
+  local base_speed = is_near and 440 or 290
+  local base_r = is_near and 5.6 or 3.5
+  local slant = 0.14
+  local alpha = is_near and 0.80 or 0.72
+  local seed_off = is_near and 1100 or 900
+
+  gfx:save()
+  gfx:alpha(alpha)
+  for i = 1, count do
+    local s = i + seed_off
+    local speed = base_speed * (0.80 + 0.45 * hash(s, 1))
+    local r = base_r * (0.72 + 0.56 * hash(s, 2))
+    local span = size + 40
+    local y = ((hash(s, 3) * span + now * speed) % span) - 20
+    local x = (hash(s, 4) * (size + 100) - 50 + y * slant) % (size + 100) - 50
+
+    quad[1], quad[2] = x - r, y - r
+    quad[3], quad[4] = x + r, y - r
+    quad[5], quad[6] = x + r, y + r
+    quad[7], quad[8] = x - r, y + r
+    gfx:warp_layer("slate_hail", quad)
+  end
+  gfx:restore()
+end
+
+local function draw_lightning(gfx, size, now, has_lightning)
+  if not has_lightning then
+    return
+  end
+  local cycle = 7.4
+  local slot = math.floor(now / cycle)
+  local t_in = now - slot * cycle
+  local trigger = 1.2 + hash(slot, 9) * 3.8
+  local dt = t_in - trigger
+  if dt >= 0 and dt < 0.34 then
+    local a = 0
+    if dt < 0.08 then
+      a = 0.22 * (1 - dt / 0.08)
+    elseif dt > 0.13 and dt < 0.32 then
+      a = 0.16 * (1 - (dt - 0.13) / 0.19)
+    end
+    if a > 0.01 then
+      gfx:rect(0, 0, size, size, color.with_alpha(PR.flash_color, a))
+    end
+  end
+end
+
+local function draw_hvac_wash(gfx, size, c, wash_col, strength, now)
+  if strength <= 0.005 or not wash_col then
+    return
+  end
+  gfx:layer("slate_hvac_glow", tostring(size), function(g)
+    g:radial_glow(c, c, c, 96)
+  end, size, size)
+
+  local breathe = 0.5 + 0.5 * math.sin(now * 1.15)
+  local fill_a = W.fill_alpha * strength
+  local glow_a = (W.glow_base + W.glow_pulse * breathe) * strength
+  gfx:circle(c, c, c, color.with_alpha(wash_col, fill_a))
+  gfx:paint_layer("slate_hvac_glow", color.with_alpha(wash_col, glow_a))
+end
 
 local function temp_to_angle(t, value)
   return R.from + thermostat.fraction(t, value) * (R.to - R.from)
@@ -127,39 +360,57 @@ local function draw_wind_stream(gfx, x0, x1, y, curl_r, up, col)
   end
 end
 
+local function has_weather_icon(cond)
+  local c = cond and string.lower(cond) or ""
+  return c ~= "" and c ~= "none"
+end
+
+local function draw_bolt(gfx, cx, cy, s, col)
+  -- Bold zigzag lightning bolt (two convex triangles for fast GPU rendering).
+  gfx:polygon({ cx + 1.8 * s, cy, cx - 2.6 * s, cy + 5.6 * s, cx + 1.4 * s, cy + 5.6 * s }, col)
+  gfx:polygon({ cx - 0.8 * s, cy + 4.6 * s, cx + 3.4 * s, cy + 4.6 * s, cx - 1.8 * s, cy + 10.6 * s }, col)
+end
+
 local function draw_weather_icon(gfx, cx, cy, cond, col)
   local c = cond and string.lower(cond) or ""
-  if c == "sunny" then
+  if c == "" or c == "none" then
+    return
+  elseif c == "sunny" then
     gfx:circle(cx, cy, 5.5, C.heat)
     gfx:ring(cx, cy, 9.0, 1.5, color.with_alpha(C.heat, 0.55))
   elseif c == "clear-night" then
-    gfx:circle(cx, cy, 6.8, col)
-    gfx:circle(cx + 3.4, cy - 2.4, 5.7, C.surface)
+    -- Sculpted solid crescent moon with tapered horns (zero background cutout).
+    local mx, my = cx + 1.0, cy + 0.2
+    local steps = 16
+    for i = 0, steps do
+      local f = i / steps
+      local ang = 122 + f * 212
+      local rad = 0.45 + (math.sin(f * math.pi) ^ 0.82) * 3.15
+      local px, py = geom.polar(0, 6.4 - rad * 0.55, ang)
+      gfx:circle(mx + px, my + py, rad, col)
+    end
   elseif c == "exceptional" then
     gfx:polygon({ cx, cy - 8.2, cx + 8.6, cy + 7.2, cx - 8.6, cy + 7.2 }, C.locked)
     gfx:line(cx, cy - 3.6, cx, cy + 1.8, 1.9, C.surface)
     gfx:circle(cx, cy + 4.6, 1.2, C.surface)
   elseif c == "fog" then
-    -- Soft cloud over 3 staggered, fading mist bars.
-    gfx:circle(cx - 3.6, cy - 2.0, 3.8, col)
-    gfx:circle(cx + 1.2, cy - 4.0, 4.8, col)
-    gfx:circle(cx + 5.8, cy - 1.6, 3.3, col)
-    gfx:rect(cx - 4.2, cy - 1.8, 10.6, 3.6, col, 1.6)
-    gfx:line(cx - 7.0, cy + 4.4, cx + 6.0, cy + 4.4, 1.6, color.with_alpha(col, 0.85))
-    gfx:line(cx - 5.2, cy + 7.6, cx + 7.6, cy + 7.6, 1.6, color.with_alpha(col, 0.65))
-    gfx:line(cx - 6.4, cy + 10.8, cx + 4.6, cy + 10.8, 1.5, color.with_alpha(col, 0.45))
+    -- 4 clean, staggered rounded mist bars.
+    gfx:rect(cx - 8.2, cy - 6.8, 13.4, 2.5, color.with_alpha(col, 0.95), 1.25)
+    gfx:rect(cx - 5.2, cy - 2.4, 14.4, 2.5, color.with_alpha(col, 0.85), 1.25)
+    gfx:rect(cx - 8.6, cy + 2.0, 15.2, 2.5, color.with_alpha(col, 0.70), 1.25)
+    gfx:rect(cx - 4.0, cy + 6.4, 11.4, 2.5, color.with_alpha(col, 0.52), 1.25)
   elseif c == "windy" then
     draw_wind_stream(gfx, cx - 7.5, cx + 3.8, cy - 3.5, 2.3, true, col)
     draw_wind_stream(gfx, cx - 8.5, cx + 6.2, cy + 1.2, 2.4, true, color.with_alpha(col, 0.90))
     draw_wind_stream(gfx, cx - 5.5, cx + 2.8, cy + 5.6, 2.1, false, color.with_alpha(col, 0.70))
   elseif c == "windy-variant" then
-    -- Compact cloud + 2 curled wind streams sweeping below.
-    gfx:circle(cx - 3.8, cy - 2.8, 3.5, col)
-    gfx:circle(cx + 0.6, cy - 4.6, 4.4, col)
-    gfx:circle(cx + 4.8, cy - 2.4, 3.0, col)
-    gfx:rect(cx - 4.2, cy - 2.6, 9.4, 3.2, col, 1.4)
-    draw_wind_stream(gfx, cx - 7.0, cx + 5.5, cy + 3.6, 2.1, true, color.with_alpha(col, 0.90))
-    draw_wind_stream(gfx, cx - 4.5, cx + 3.2, cy + 7.6, 1.9, false, color.with_alpha(col, 0.68))
+    -- Clean cloud upper-left with two wind gusts sweeping clear below and to the right.
+    gfx:circle(cx - 5.2, cy - 1.4, 3.6, col)
+    gfx:circle(cx - 1.2, cy - 3.6, 4.6, col)
+    gfx:circle(cx + 3.0, cy - 1.2, 3.2, col)
+    gfx:rect(cx - 5.4, cy - 1.2, 8.8, 3.4, col, 1.5)
+    draw_wind_stream(gfx, cx - 7.5, cx + 6.8, cy + 5.0, 1.9, true, color.with_alpha(col, 0.90))
+    draw_wind_stream(gfx, cx - 4.8, cx + 3.8, cy + 8.2, 1.6, false, color.with_alpha(col, 0.68))
   else
     if c == "partlycloudy" then
       gfx:circle(cx + 5.2, cy - 4.4, 3.6, C.heat)
@@ -170,27 +421,33 @@ local function draw_weather_icon(gfx, cx, cy, cond, col)
     gfx:circle(cx + 6.8, cy + 2.0 + cloud_y, 4.2, col)
     gfx:rect(cx - 4.8, cy + 1.8 + cloud_y, 12.1, 4.6, col, 2.1)
     if string.find(c, "lightning") then
-      -- Bold zigzag lightning bolt (two convex triangles for fast GPU rendering).
-      gfx:polygon({ cx + 1.8, cy + 3.6, cx - 2.8, cy + 9.4, cx + 1.4, cy + 9.4 }, C.locked)
-      gfx:polygon({ cx - 0.8, cy + 8.4, cx + 3.6, cy + 8.4, cx - 1.8, cy + 14.4 }, C.locked)
       if string.find(c, "rain") then
+        draw_bolt(gfx, cx + 0.4, cy + 3.8, 0.96, C.locked)
         gfx:line(cx - 4.8, cy + 6.8, cx - 6.2, cy + 11.2, 1.6, C.cool_accent)
         gfx:line(cx + 5.4, cy + 6.8, cx + 4.0, cy + 11.2, 1.6, C.cool_accent)
+      else
+        draw_bolt(gfx, cx - 2.6, cy + 3.8, 0.94, C.locked)
+        draw_bolt(gfx, cx + 3.6, cy + 4.4, 0.80, C.locked)
       end
     elseif string.find(c, "snow") and string.find(c, "rain") then
-      gfx:line(cx - 3.2, cy + 6.8, cx - 4.8, cy + 11.4, 1.6, C.cool_accent)
-      draw_snowflake(gfx, cx + 3.2, cy + 9.2, 3.4, C.cool)
+      gfx:lines({
+        cx - 4.8, cy + 6.8, cx - 6.2, cy + 11.2,
+        cx + 6.4, cy + 6.8, cx + 5.0, cy + 11.2,
+      }, 1.6, C.cool_accent)
+      draw_snowflake(gfx, cx + 0.8, cy + 9.2, 3.2, C.cool)
     elseif c == "pouring" then
       gfx:lines({
-        cx - 5.2, cy + 6.4, cx - 7.0, cy + 11.8,
-        cx - 1.4, cy + 6.4, cx - 3.2, cy + 12.2,
-        cx + 2.4, cy + 6.4, cx + 0.6, cy + 11.8,
-        cx + 6.2, cy + 6.4, cx + 4.4, cy + 12.2,
-      }, 1.6, C.cool_accent)
+        cx - 6.0, cy + 6.4, cx - 7.8, cy + 11.8,
+        cx - 2.8, cy + 6.4, cx - 4.6, cy + 12.2,
+        cx + 0.4, cy + 6.4, cx - 1.4, cy + 11.8,
+        cx + 3.6, cy + 6.4, cx + 1.8, cy + 12.2,
+        cx + 6.8, cy + 6.4, cx + 5.0, cy + 11.8,
+      }, 1.5, C.cool_accent)
     elseif string.find(c, "rain") then
       gfx:lines({
-        cx - 2.6, cy + 6.8, cx - 4.0, cy + 11.2,
-        cx + 2.6, cy + 6.8, cx + 1.2, cy + 11.2,
+        cx - 4.2, cy + 6.8, cx - 5.6, cy + 11.2,
+        cx + 0.4, cy + 6.8, cx - 1.0, cy + 11.2,
+        cx + 5.0, cy + 6.8, cx + 3.6, cy + 11.2,
       }, 1.6, C.cool_accent)
     elseif string.find(c, "snow") then
       draw_snowflake(gfx, cx - 3.2, cy + 9.2, 3.4, C.cool)
@@ -218,29 +475,37 @@ local function draw_status_eyebrow(gfx, c, accent, label, leaf_on, locked, fan_o
   if fan_on and not running then
     text = text .. " · " .. tr("FAN")
   end
-  local opts = { font = "medium", size = 18.5, spacing = 2.0 }
+  local opts = { font = "medium", size = 26.0, spacing = 1.4 }
   local tw = gfx:measure(text, opts)
-  local dot_w = 15.5
-  local leaf_w = leaf_on and 22 or 0
-  local lock_w = locked and 20 or 0
+  local dot_w = 21.0
+  local leaf_w = leaf_on and 28 or 0
+  local lock_w = locked and 26 or 0
   local total = dot_w + tw + leaf_w + lock_w
   local x0 = c - total / 2
 
-  gfx:circle(x0 + 4.4, L.status_y - 5.8, 4.4, accent)
+  gfx:circle(x0 + 6.0, L.status_y - 8.4, 6.0, accent)
   gfx:text(text, x0 + dot_w, L.status_y, {
     font = "medium",
-    size = 18.5,
-    spacing = 2.0,
+    size = 26.0,
+    spacing = 1.4,
     color = accent,
     align = "left",
   })
   local icon_x = x0 + dot_w + tw
   if leaf_on then
-    draw_leaf(gfx, icon_x + 13, L.status_y - 5.8, C.eco)
+    gfx:save()
+    gfx:translate(icon_x + 17, L.status_y - 8.4)
+    gfx:scale(1.42, 1.42)
+    draw_leaf(gfx, 0, 0, C.eco)
+    gfx:restore()
     icon_x = icon_x + leaf_w
   end
   if locked then
-    draw_lock(gfx, icon_x + 12, L.status_y - 6.0, C.text_muted)
+    gfx:save()
+    gfx:translate(icon_x + 16, L.status_y - 8.6)
+    gfx:scale(1.42, 1.42)
+    draw_lock(gfx, 0, 0, C.text_muted)
+    gfx:restore()
   end
 end
 
@@ -281,9 +546,9 @@ local function draw_heat_cool_hero(gfx, c, t)
 end
 
 local function draw_indoor_row(gfx, c, t, big)
-  local sz = big and 32 or 22
-  local y = big and 338 or L.indoor_y
-  local s = big and 1.45 or 1.0
+  local sz = big and 34 or 31.5
+  local y = big and 322 or L.indoor_y
+  local s = big and 1.52 or 1.42
   local cur_txt = t.current ~= nil and (thermostat.text(t.current, t.unit) .. "°") or "—"
   local left_txt = tr("Indoor") .. " " .. cur_txt
   local opts = { font = "medium", size = sz }
@@ -294,7 +559,7 @@ local function draw_indoor_row(gfx, c, t, big)
   local hum_txt = string.format("%d%%", math.floor(t.humidity + 0.5))
   local w_left = gfx:measure(left_txt, opts)
   local w_hum = gfx:measure(hum_txt, opts)
-  local gap = 28 * s
+  local gap = 24 * s
   local drop_w = 15.5 * s
   local total = w_left + gap + drop_w + w_hum
   local x0 = c - total / 2
@@ -317,12 +582,14 @@ local function draw_weather_row(gfx, c, ui, t)
   end
   local out_val = thermostat.shown(weather.temp_c, t.unit)
   local out_txt = thermostat.text(out_val, t.unit) .. "°"
-  local opts_main = { font = "medium", size = 21.5 }
-  local opts_sm = { font = "medium", size = 18.5 }
+  local opts_main = { font = "medium", size = 31.0 }
+  local opts_sm = { font = "medium", size = 26.0 }
 
   local daily = weather.forecast and weather.forecast.daily and weather.forecast.daily[1]
   local lo_c = daily and daily.temp_low_c
   local hi_c = daily and daily.temp_high_c
+  local show_icon = has_weather_icon(weather.condition)
+  local icon_w = show_icon and 34 or 0
 
   if lo_c ~= nil and hi_c ~= nil and hi_c > lo_c then
     local lo_val = thermostat.shown(lo_c, t.unit)
@@ -332,31 +599,43 @@ local function draw_weather_row(gfx, c, ui, t)
     local w_out = gfx:measure(out_txt, opts_main)
     local w_lo = gfx:measure(lo_txt, opts_sm)
     local w_hi = gfx:measure(hi_txt, opts_sm)
-    local bar_w = 82
-    local total = 24 + w_out + 18 + w_lo + 11 + bar_w + 11 + w_hi
+    local bar_w = 68
+    local total = icon_w + w_out + 12 + w_lo + 8 + bar_w + 8 + w_hi
     local x = c - total / 2
 
-    draw_weather_icon(gfx, x + 8.5, L.weather_y - 7.0, weather.condition, C.text_muted)
-    x = x + 24
-    gfx:text(out_txt, x, L.weather_y, { font = "medium", size = 21.5, color = C.text, align = "left" })
-    x = x + w_out + 18
-    gfx:text(lo_txt, x, L.weather_y - 0.5, { font = "medium", size = 18.5, color = C.text_dim, align = "left" })
-    x = x + w_lo + 11
+    if show_icon then
+      gfx:save()
+      gfx:translate(x + 12.0, L.weather_y - 10.0)
+      gfx:scale(1.42, 1.42)
+      draw_weather_icon(gfx, 0, 0, weather.condition, C.text_muted)
+      gfx:restore()
+      x = x + icon_w
+    end
+    gfx:text(out_txt, x, L.weather_y, { font = "medium", size = 31.0, color = C.text, align = "left" })
+    x = x + w_out + 12
+    gfx:text(lo_txt, x, L.weather_y - 0.5, { font = "medium", size = 26.0, color = C.text_dim, align = "left" })
+    x = x + w_lo + 8
 
-    local by = L.weather_y - 7.2
-    gfx:rect(x, by - 2.75, bar_w, 5.5, C.bar_bg, 2.75)
+    local by = L.weather_y - 10.0
+    gfx:rect(x, by - 3.7, bar_w, 7.4, C.bar_bg, 3.7)
     local frac = anim.clamp((out_val - lo_val) / (hi_val - lo_val), 0, 1)
-    local fill_w = math.max(9, bar_w * frac)
-    gfx:rect(x, by - 2.75, fill_w, 5.5, color.mix(C.cool_accent, C.heat_accent, frac), 2.75)
-    gfx:circle(x + bar_w * frac, by, 4.8, C.white)
+    local fill_w = math.max(11, bar_w * frac)
+    gfx:rect(x, by - 3.7, fill_w, 7.4, color.mix(C.cool_accent, C.heat_accent, frac), 3.7)
+    gfx:circle(x + bar_w * frac, by, 6.6, C.white)
 
-    x = x + bar_w + 11
-    gfx:text(hi_txt, x, L.weather_y - 0.5, { font = "medium", size = 18.5, color = C.text_dim, align = "left" })
+    x = x + bar_w + 8
+    gfx:text(hi_txt, x, L.weather_y - 0.5, { font = "medium", size = 26.0, color = C.text_dim, align = "left" })
   else
     local w_out = gfx:measure(out_txt, opts_main)
-    local x = c - (24 + w_out) / 2
-    draw_weather_icon(gfx, x + 8.5, L.weather_y - 7.0, weather.condition, C.text_muted)
-    gfx:text(out_txt, x + 24, L.weather_y, { font = "medium", size = 21.5, color = C.text_muted, align = "left" })
+    local x = c - (icon_w + w_out) / 2
+    if show_icon then
+      gfx:save()
+      gfx:translate(x + 12.0, L.weather_y - 10.0)
+      gfx:scale(1.42, 1.42)
+      draw_weather_icon(gfx, 0, 0, weather.condition, C.text_muted)
+      gfx:restore()
+    end
+    gfx:text(out_txt, x + icon_w, L.weather_y, { font = "medium", size = 31.0, color = C.text_muted, align = "left" })
   end
 end
 
@@ -402,9 +681,39 @@ function home.draw(gfx, ui)
   local accent, status_text = resolve_status(ui, t)
   local animating = false
 
-  -- 1. Matte slate-gray surface + cached hairline border & faintly mode-tinted track.
+  local running = thermostat.running(t)
+  local dt = last_now and math.max(0, math.min(0.2, ui.now - last_now)) or 0
+  last_now = ui.now
+  local desired_run = running and 1 or 0
+  if prev_hvac == nil then
+    run_p = desired_run
+  elseif dt > 0 then
+    local rate = running and 2.4 or 1.8
+    local next_run = run_p + (desired_run - run_p) * (1 - math.exp(-rate * dt))
+    run_p = math.abs(next_run - desired_run) < 0.006 and desired_run or next_run
+  else
+    run_p = desired_run
+  end
+  prev_hvac = running and t.hvac or "idle"
+  if t.hvac == "heating" then
+    last_hvac_col = W.heat
+  elseif t.hvac == "cooling" then
+    last_hvac_col = W.cool
+  end
+  if running or (run_p > 0.005 and run_p < 0.995) then
+    animating = true
+  end
+
+  local weather = ui.nest and ui.nest.weather
+  local rain_amt, snow_amt, hail_amt, has_lightning = precip_profile(weather and weather.condition)
+  local has_precip = rain_amt > 0 or snow_amt > 0 or hail_amt > 0 or has_lightning
+  if has_precip then
+    animating = true
+  end
+
+  -- 1. Matte slate-gray surface + subtle whole-screen HVAC color wash + far precipitation.
   gfx:clear(C.bg)
-  local track_col = (t.mode == "off" or (t.mode == "heat-cool" and not thermostat.running(t)))
+  local track_col = (t.mode == "off" or (t.mode == "heat-cool" and not running))
     and C.track
     or color.mix(C.track, accent, 0.18)
   gfx:layer("slate_surface", track_col, function(g)
@@ -414,16 +723,21 @@ function home.draw(gfx, ui)
   end, size, size)
   gfx:paint_layer("slate_surface")
 
+  draw_hvac_wash(gfx, size, c, last_hvac_col, run_p, ui.now)
+
+  if has_precip then
+    ensure_precip_sprites(gfx)
+    draw_rain(gfx, size, ui.now, rain_amt, "far")
+    draw_snow(gfx, size, ui.now, snow_amt, "far")
+    draw_hail(gfx, size, ui.now, hail_amt, "far")
+    draw_lightning(gfx, size, ui.now, has_lightning)
+  end
+
   -- 2. Active HVAC arc + prominent indoor radial tick + target dot with turn pulse.
   local cur_a = temp_to_angle(t, t.current)
   local turned_dt = ui.now - (ui.changed.turned or -10)
   local turning = turned_dt >= 0 and turned_dt < 0.45
   if turning then
-    animating = true
-  end
-
-  local running = thermostat.running(t)
-  if running then
     animating = true
   end
 
@@ -506,7 +820,6 @@ function home.draw(gfx, ui)
     end
   end
 
-  local weather = ui.nest and ui.nest.weather
   local has_weather = weather ~= nil and weather.temp_c ~= nil
   draw_indoor_row(gfx, c, t, not has_weather)
   if has_weather then
@@ -514,10 +827,16 @@ function home.draw(gfx, ui)
   end
   gfx:text(clock_label(ui.clock), c, has_weather and L.clock_y or 424, {
     font = "medium",
-    size = has_weather and 33 or 44,
+    size = has_weather and 47.0 or 50,
     color = C.text_dim,
     align = "center",
   })
+
+  if rain_amt > 0 or snow_amt > 0 or hail_amt > 0 then
+    draw_rain(gfx, size, ui.now, rain_amt, "near")
+    draw_snow(gfx, size, ui.now, snow_amt, "near")
+    draw_hail(gfx, size, ui.now, hail_amt, "near")
+  end
 
   if not animating then
     gfx:wake(thermostat.next_minute(ui.clock))
