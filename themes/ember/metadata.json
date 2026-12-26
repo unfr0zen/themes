@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "ember",
+  "name": "Ember",
+  "version": "0.1.0",
+  "api": 1,
+  "author": {
+    "name": "will-tm / unfr0zen contributors"
+  },
+  "license": "MIT AND OFL-1.1",
+  "description": "A night-blue dial that glows like embers while it heats and ice blue while it cools, set in Jost.",
+  "translations": {
+    "cs": {
+      "description": "Tmavě modrý ciferník, který při topení žhne jako uhlíky a při chlazení svítí ledově modře, sázený písmem Jost."
+    },
+    "da": {
+      "description": "En natblå skive, der gløder som kul, når den varmer, og lyser isblåt, når den køler, sat med Jost."
+    },
+    "de": {
+      "description": "Ein nachtblaues Zifferblatt, das beim Heizen wie Glut und beim Kühlen eisblau leuchtet, gesetzt in Jost."
+    },
+    "es": {
+      "description": "Una esfera azul noche que brilla como las brasas al calentar y en azul hielo al enfriar, compuesta en Jost."
+    },
+    "fr": {
+      "description": "Un cadran bleu nuit qui rougeoie comme des braises quand il chauffe et luit d'un bleu glacé quand il refroidit, composé en Jost."
+    },
+    "it": {
+      "description": "Un quadrante blu notte che arde come brace quando riscalda e si illumina di azzurro ghiaccio quando raffresca, composto in Jost."
+    },
+    "nb": {
+      "description": "En nattblå skive som gløder som kull når den varmer, og lyser isblått når den kjøler, satt med Jost."
+    },
+    "nl": {
+      "description": "Een nachtblauwe wijzerplaat die bij het verwarmen gloeit als kooltjes en bij het koelen ijsblauw oplicht, gezet in Jost."
+    },
+    "pl": {
+      "description": "Granatowa tarcza, która podczas grzania żarzy się jak węgle, a podczas chłodzenia świeci lodowym błękitem, złożona krojem Jost."
+    },
+    "pt-BR": {
+      "description": "Um mostrador azul-noite que arde como brasa ao aquecer e brilha em azul-gelo ao resfriar, composto em Jost."
+    },
+    "sv": {
+      "description": "En nattblå urtavla som glöder som kol när den värmer och lyser isblått när den kyler, satt i Jost."
+    },
+    "zh-Hans": {
+      "description": "夜蓝色表盘，制热时如余烬般发光，制冷时泛起冰蓝色光芒，使用 Jost 字体。"
+    }
+  }
+}
