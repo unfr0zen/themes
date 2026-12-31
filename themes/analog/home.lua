@@ -12,6 +12,7 @@
 -- frame.
 local anim = require("common:anim")
 local hex = require("common:color")
+local thermostat = require("common:thermostat")
 local theme = require("palette")
 local C, S, K, T = theme.colors, theme.scale, theme.cover, theme.thermometer
 
@@ -457,8 +458,21 @@ local function face(gfx, ui, c)
   return turning or swinging
 end
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 -- Draws the home screen.
 function home.draw(gfx, ui)
+  eco_range(ui)
   local c = ui.dial.size / 2
   gfx:clear("#000000")
   return face(gfx, ui, c)

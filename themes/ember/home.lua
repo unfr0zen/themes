@@ -165,10 +165,26 @@ local follow = {
   high = anim.follower(motion.marker, 0.05),
 }
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 -- Draws the home screen; true while anything moves.
 function home.draw(gfx, ui)
+  eco_range(ui)
   local t, now, c = ui.thermostat, ui.now, ui.dial.size / 2
   local state = thermostat.state(t)
+  if t.eco and state == "heat-cool" then
+    state = "eco"
+  end
   local moving = false
   local function glide(name, target)
     local value, still_moving = follow[name](target, now)

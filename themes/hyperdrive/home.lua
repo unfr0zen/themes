@@ -8,6 +8,7 @@
 -- one white layer, painted in pieces in each colour.
 local anim = require("common:anim")
 local geom = require("common:geom")
+local thermostat = require("common:thermostat")
 local palette = require("palette")
 
 local colors, gauge, bezel = palette.colors, palette.gauge, palette.bezel
@@ -272,7 +273,7 @@ local function draw_readout(g, c, t, clock)
     { font = "mono", size = mode.size, color = colors.comment, align = "right" }
   )
   g:text(
-    MODE_NAMES[t.mode] or string.upper(t.mode),
+    t.eco and "ECO" or MODE_NAMES[t.mode] or string.upper(t.mode),
     c,
     mode.y,
     { font = "mono_medium", size = mode.size, spacing = 2, color = colors.purple, align = "center" }
@@ -363,7 +364,7 @@ local function dial(gfx, ui, c)
   end
 
   local readout_key =
-    table.concat({ gauge_key, tostring(t.humidity), clock.hour, clock.minute, tostring(clock.twelve_hour) }, "|")
+    table.concat({ gauge_key, tostring(t.eco), tostring(t.humidity), clock.hour, clock.minute, tostring(clock.twelve_hour) }, "|")
   gfx:layer("overlay", readout_key, function(g)
     draw_readout(g, c, t, clock)
     g:paint_layer("scan", scan.shade)
@@ -372,8 +373,21 @@ local function dial(gfx, ui, c)
   return running(t)
 end
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 -- Draws the home screen; true while the spinner turns.
 function home.draw(gfx, ui)
+  eco_range(ui)
   gfx:clear(colors.bg)
   return dial(gfx, ui, ui.dial.size / 2)
 end

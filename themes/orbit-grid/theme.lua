@@ -9,7 +9,21 @@ local function degrees(value, unit)
     return string.format(unit == "C" and "%.1f°" or "%.0f°", value)
 end
 
+local thermostat = require("common:thermostat")
+
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+    local t, nest = ui.thermostat, ui.nest or {}
+    local device, shared = nest.device or {}, nest.shared or {}
+    local low = device.away_temperature_low_enabled and device.away_temperature_low
+    local high = device.away_temperature_high_enabled and device.away_temperature_high
+    if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+        t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+    end
+end
 local function draw(g, ui)
+    eco_range(ui)
     local t = ui.thermostat
     local bright = t.hvac == "heating" and "#ffad78"
         or t.hvac == "cooling" and "#85dfff"
@@ -35,7 +49,7 @@ local function draw(g, ui)
     else
         text(g, degrees(t.target, t.unit), 234, 96, bright)
     end
-    local mode = t.mode == "heat-cool" and "AUTO" or t.mode:upper()
+    local mode = t.eco and "ECO" or t.mode == "heat-cool" and "AUTO" or t.mode:upper()
     local label = t.hvac ~= "idle" and t.hvac:upper() or mode
     text(g, tr(label) .. "  /  " .. t.unit, 310, 23, bright)
     return false

@@ -853,6 +853,8 @@ function home.draw(gfx, ui)
       gfx:text(tr("Off"), c, L.hero_y - 10, { font = "light", size = 112, color = C.text_muted, align = "center" })
     elseif t.mode == "heat-cool" then
       draw_heat_cool_hero(gfx, c, t)
+    elseif eco_lo and eco_hi and ui.nest.shared and ui.nest.shared.target_temperature_type == "range" then
+      draw_heat_cool_hero(gfx, c, { low = eco_lo, high = eco_hi, unit = t.unit })
     else
       draw_hero_temp(gfx, c, t.target, t.unit, C.text)
     end
