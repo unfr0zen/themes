@@ -126,7 +126,7 @@ local function draw_print(g, c, t, clock, blink)
   local style = { font = "medium", size = layout.label_size, spacing = 1 }
   local texts, total = {}, 0
   for i, m in ipairs(MODES) do
-    local active = t.mode == m[2] or (m[2] == "eco" and t.eco)
+    local active = m[2] == (t.eco and "eco" or t.mode)
     texts[i] = { tr(m[1]) .. ((active and running) and " " .. tr("ON") or ""), active }
     total = total + g:measure(texts[i][1], style) + (i > 1 and modes.gap or 0)
   end
@@ -179,7 +179,20 @@ local function backlight(ui)
   return 1 - anim.ease_in_out(p), true, nil
 end
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 function home.draw(gfx, ui)
+  eco_range(ui)
   local c = ui.dial.size / 2
   local t, clock = ui.thermostat, ui.clock
   gfx:clear(colors.bg)

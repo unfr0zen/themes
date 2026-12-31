@@ -378,7 +378,20 @@ local function markers(gfx, t, v, a_now, a_goal)
   sprite(gfx, "mark_target", "mark_target", false, cell, x, y)
 end
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 function home.draw(gfx, ui)
+  eco_range(ui)
   local t = ui.thermostat
   local unit = t.unit
   local now = ui.now

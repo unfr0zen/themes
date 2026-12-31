@@ -16,6 +16,7 @@
 -- the sprite's frames are layers, drawn again only when what they show
 -- changes.
 local anim = require("common:anim")
+local thermostat = require("common:thermostat")
 local theme = require("palette")
 local sprites = require("sprites")
 local P, S, D, B, MO = theme.palette, theme.states, theme.dial, theme.bezel, theme.motion
@@ -280,7 +281,8 @@ local function readout(g, c, t, state)
   if t.mode == "off" then
     g:text("OFF", c, 280, px(64, P.grey, "center"))
   else
-    label_box(g, c, 120, MODE_NAME[t.mode] or string.upper(t.mode), MODE_COLOR[t.mode] or P.grey)
+    local mode = t.eco and "eco" or t.mode
+    label_box(g, c, 120, MODE_NAME[mode] or string.upper(mode), MODE_COLOR[mode] or P.grey)
     local word, color = state.word, state == S.idle and P.white or state.accent
     if t.range then
       local name = t.range == "low" and "HEAT" or "COOL"
@@ -382,7 +384,19 @@ local function face(gfx, ui, c)
   end)
   gfx:paint_layer("face", "#ffffff")
   local key = table.concat(
-    { state.word, t.mode, t.hvac, t.target, t.current, t.unit, t.low, t.high, t.range or "", tostring(t.range_editing) },
+    {
+      state.word,
+      t.mode,
+      t.hvac,
+      t.target,
+      t.current,
+      t.unit,
+      t.low,
+      t.high,
+      t.range or "",
+      tostring(t.range_editing),
+      tostring(t.eco),
+    },
     "|"
   )
   if t.mode ~= "off" then
@@ -441,8 +455,21 @@ local function face(gfx, ui, c)
   return false
 end
 
+-- In Eco with a limit to heat to and one to cool to, heat-cool shows both,
+-- as its range; `eco` stays true.
+local function eco_range(ui)
+  local t, nest = ui.thermostat, ui.nest or {}
+  local device, shared = nest.device or {}, nest.shared or {}
+  local low = device.away_temperature_low_enabled and device.away_temperature_low
+  local high = device.away_temperature_high_enabled and device.away_temperature_high
+  if t.mode == "eco" and shared.target_temperature_type == "range" and low and high then
+    t.mode, t.low, t.high = "heat-cool", thermostat.shown(low, t.unit), thermostat.shown(high, t.unit)
+  end
+end
+
 -- Draws the home screen.
 function home.draw(gfx, ui)
+  eco_range(ui)
   local c = ui.dial.size / 2
   gfx:clear("#000000")
   return face(gfx, ui, c)
